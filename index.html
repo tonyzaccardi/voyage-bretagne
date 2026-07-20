@@ -36,12 +36,12 @@
     display:flex;
     align-items:center;
     justify-content:space-between;
-    gap:12px;
-    margin-bottom:10px;
+    gap:16px;
   }
   .title{
     font-size:17px;
     font-weight:700;
+    flex-shrink:0;
   }
   .title small{
     display:block;
@@ -69,20 +69,28 @@
   }
   button.secondary:hover{background:#f0f1f3;}
   button.icon-btn{
-    background:#f7f8fa;
-    color:#3c4149;
-    border:1px solid var(--border);
-    padding:6px 10px;
-    font-weight:600;
+    background:transparent;
+    color:var(--text-light);
+    border:none;
+    padding:6px 8px;
+    font-size:15px;
+    font-weight:400;
+    border-radius:8px;
   }
-  button.icon-btn:hover{background:#eceff2; color:var(--text);}
-  button.danger-btn{color:var(--danger); border-color:#f3cbc7;}
-  button.danger-btn:hover{background:#fdeceb;}
+  button.icon-btn:hover{background:#f0f1f3; color:var(--text);}
+  button.danger-btn{color:var(--text-light);}
+  button.danger-btn:hover{background:#fdeceb; color:var(--danger);}
   .day-nav{
     display:flex;
+    align-items:center;
     gap:6px;
     overflow-x:auto;
-    padding-bottom:4px;
+    flex-wrap:nowrap;
+    justify-content:flex-end;
+  }
+  @media (max-width:700px){
+    .top-row{flex-direction:column; align-items:flex-start; gap:8px;}
+    .day-nav{width:100%; justify-content:flex-start; padding-bottom:2px;}
   }
   .day-pill{
     flex-shrink:0;
@@ -213,18 +221,18 @@
     line-height:1.4;
   }
   .place-note::before{content:"📝 "; }
+  .return-card{
+    background:#f4faf6;
+    border-color:#bfe3cc;
+    box-shadow:none;
+  }
   .place-actions-row{
     display:flex;
-    flex-wrap:wrap;
-    gap:6px;
-    margin-top:10px;
-    padding-top:10px;
+    gap:2px;
+    margin-top:8px;
+    padding-top:8px;
     border-top:1px solid var(--border);
-    justify-content:flex-start;
-  }
-  .place-actions-row button{
-    font-size:12px;
-    padding:6px 10px;
+    justify-content:flex-end;
   }
   .edit-form{margin-top:8px; display:none;}
   .edit-form.open{display:block;}
@@ -285,8 +293,8 @@
 <header>
   <div class="top-row">
     <div class="title">Vacances en Bretagne<small>Samedi 1er - Samedi 8 août 2026</small></div>
+    <div class="day-nav" id="day-nav"></div>
   </div>
-  <div class="day-nav" id="day-nav"></div>
 </header>
 
 <div id="app">
@@ -524,8 +532,28 @@ function renderSidebar(){
   day.places.forEach((place, idx) => {
     list.appendChild(renderPlaceCard(place, idx));
   });
+  if (day._returnDistance){
+    list.appendChild(renderReturnCard(day));
+  }
 
   document.getElementById("add-form").classList.remove("open");
+}
+
+function renderReturnCard(day){
+  const travelIcon = day.travelMode === "WALKING" ? "🚶" : "🚗";
+  const card = document.createElement("div");
+  card.className = "place-card return-card";
+  card.innerHTML =
+    '<div class="place-head">' +
+      '<div class="place-num" style="background:#34a853;">🏠</div>' +
+      '<div class="place-info">' +
+        '<div class="place-name">Retour à l\'Airbnb</div>' +
+        '<div class="place-address"></div>' +
+        '<div class="place-tags"><span class="place-tag tag-travel">' + travelIcon + ' ' + escapeHtml(day._returnDuration) + ' · ' + escapeHtml(day._returnDistance) + '</span></div>' +
+      '</div>' +
+    '</div>';
+  card.querySelector(".place-address").textContent = tripData.home.address;
+  return card;
 }
 
 function renderPlaceCard(place, idx){
@@ -559,10 +587,10 @@ function renderPlaceCard(place, idx){
 
   const actionsRow = document.createElement("div");
   actionsRow.className = "place-actions-row";
-  actionsRow.appendChild(makeIconBtn("↑ Monter", () => movePlace(idx, -1)));
-  actionsRow.appendChild(makeIconBtn("↓ Descendre", () => movePlace(idx, 1)));
-  actionsRow.appendChild(makeIconBtn("✎ Modifier", () => toggleEdit(idx)));
-  actionsRow.appendChild(makeIconBtn("🗑 Supprimer", () => deletePlace(idx), true));
+  actionsRow.appendChild(makeIconBtn("↑", () => movePlace(idx, -1), false, "Monter"));
+  actionsRow.appendChild(makeIconBtn("↓", () => movePlace(idx, 1), false, "Descendre"));
+  actionsRow.appendChild(makeIconBtn("✎", () => toggleEdit(idx), false, "Modifier"));
+  actionsRow.appendChild(makeIconBtn("🗑", () => deletePlace(idx), true, "Supprimer"));
   card.appendChild(actionsRow);
 
   const form = document.createElement("div");
@@ -593,10 +621,11 @@ function renderPlaceCard(place, idx){
   return card;
 }
 
-function makeIconBtn(label, onClick, danger){
+function makeIconBtn(label, onClick, danger, title){
   const b = document.createElement("button");
   b.className = "icon-btn" + (danger ? " danger-btn" : "");
   b.textContent = label;
+  if (title) b.title = title;
   b.onclick = onClick;
   return b;
 }
@@ -749,9 +778,13 @@ async function updateMapForDay(){
   }
 
   statusEl.textContent = "Calcul de l'itinéraire...";
+  delete day._returnDistance; delete day._returnDuration; delete day._returnFrom;
+
+  // Boucle complète : Airbnb -> toutes les étapes -> retour à l'Airbnb
   const origin = homeLoc;
-  const destination = validCoords[validCoords.length - 1];
-  const waypoints = validCoords.slice(0, -1).map(loc => ({ location: loc, stopover: true }));
+  const destination = homeLoc;
+  const waypoints = validCoords.map(loc => ({ location: loc, stopover: true }));
+  const lastIsHome = isSameLocation(homeLoc, validCoords[validCoords.length - 1]);
 
   directionsService.route({
     origin, destination, waypoints,
@@ -761,10 +794,17 @@ async function updateMapForDay(){
       directionsRenderer.setDirections(result);
       const legs = result.routes[0].legs;
       legs.forEach((leg, k) => {
-        const place = day.places[validIdx[k]];
-        place._legDistance = leg.distance ? leg.distance.text : "";
-        place._legDuration = leg.duration ? leg.duration.text : "";
-        place._legFrom = (k === 0) ? tripData.home.name : day.places[validIdx[k-1]].name;
+        if (k < validIdx.length){
+          const place = day.places[validIdx[k]];
+          place._legDistance = leg.distance ? leg.distance.text : "";
+          place._legDuration = leg.duration ? leg.duration.text : "";
+          place._legFrom = (k === 0) ? tripData.home.name : day.places[validIdx[k-1]].name;
+        } else if (!lastIsHome){
+          // dernier leg = retour à l'Airbnb
+          day._returnDistance = leg.distance ? leg.distance.text : "";
+          day._returnDuration = leg.duration ? leg.duration.text : "";
+          day._returnFrom = day.places[validIdx[validIdx.length - 1]].name;
+        }
       });
       statusEl.textContent = missingCount > 0
         ? (missingCount + " lieu(x) n'ont pas pu être localisés - vérifie l'adresse.")
@@ -772,9 +812,9 @@ async function updateMapForDay(){
       saveLocal();
       renderSidebar();
     } else {
-      // secours : ligne droite entre les points, sans distance/temps précis
+      // secours : ligne droite entre les points (aller-retour), sans distance/temps précis
       new google.maps.Polyline({
-        path: [homeLoc, ...validCoords], geodesic: true, strokeColor: "#1a73e8", strokeOpacity: 0.8, strokeWeight: 4, map: map
+        path: [homeLoc, ...validCoords, homeLoc], geodesic: true, strokeColor: "#1a73e8", strokeOpacity: 0.8, strokeWeight: 4, map: map
       });
       map.fitBounds(bounds);
       statusEl.textContent = "Itinéraire précis indisponible pour ce jour (distances non affichées).";
