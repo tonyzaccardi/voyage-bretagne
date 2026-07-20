@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Voyage Bretagne - 1er au 8 août</title>
+<style>
+  :root{
+    --accent:#1a73e8;
+    --accent-dark:#174ea6;
+    --bg:#f5f6f8;
+    --card:#ffffff;
+    --border:#e3e5e8;
+    --text:#1f2430;
+    --text-light:#6b7280;
+    --danger:#e2483a;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    background:var(--card);
+    border-bottom:1px solid var(--border);
+    padding:10px 16px;
+    flex-shrink:0;
+  }
+  .top-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:10px;
+  }
+  .title{
+    font-size:17px;
+    font-weight:700;
+  }
+  .title small{
+    display:block;
+    font-weight:400;
+    font-size:12px;
+    color:var(--text-light);
+  }
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    font-size:13px;
+    padding:8px 12px;
+    background:var(--accent);
+    color:#fff;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  button:hover{background:var(--accent-dark);}
+  button.secondary{
+    background:#fff;
+    color:var(--text);
+    border:1px solid var(--border);
+  }
+  button.secondary:hover{background:#f0f1f3;}
+  button.icon-btn{
+    background:#f7f8fa;
+    color:#3c4149;
+    border:1px solid var(--border);
+    padding:6px 10px;
+    font-weight:600;
+  }
+  button.icon-btn:hover{background:#eceff2; color:var(--text);}
+  button.danger-btn{color:var(--danger); border-color:#f3cbc7;}
+  button.danger-btn:hover{background:#fdeceb;}
+  .day-nav{
+    display:flex;
+    gap:6px;
+    overflow-x:auto;
+    padding-bottom:4px;
+  }
+  .day-pill{
+    flex-shrink:0;
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:7px 14px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--text-light);
+    cursor:pointer;
+  }
+  .day-pill.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+  }
+  #app{
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  #map{
+    flex:1;
+    min-height:0;
+    background:#e8eaed;
+  }
+  #sidebar{
+    width:380px;
+    flex-shrink:0;
+    background:var(--card);
+    border-left:1px solid var(--border);
+    overflow-y:auto;
+    padding:14px;
+  }
+  .day-title{
+    font-size:16px;
+    font-weight:700;
+    margin:0 0 2px;
+  }
+  .day-date{
+    font-size:12px;
+    color:var(--text-light);
+    margin:0 0 12px;
+  }
+  .mode-row{
+    display:flex;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .mode-btn{
+    flex:1;
+    background:#fff;
+    color:var(--text-light);
+    border:1px solid var(--border);
+    font-size:12px;
+    padding:7px;
+  }
+  .mode-btn.active{
+    background:#e8f0fe;
+    color:var(--accent);
+    border-color:var(--accent);
+  }
+  .place-card{
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 14px 12px;
+    margin-bottom:12px;
+    box-shadow:0 1px 3px rgba(20,20,30,0.05);
+  }
+  .place-head{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+  }
+  .place-num{
+    flex-shrink:0;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:var(--accent);
+    color:#fff;
+    font-size:13px;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-top:1px;
+  }
+  .place-info{flex:1; min-width:0;}
+  .place-name{font-weight:700; font-size:15.5px; line-height:1.35;}
+  .place-address{
+    font-size:12.5px;
+    color:var(--text-light);
+    margin-top:3px;
+    display:flex;
+    align-items:flex-start;
+    gap:4px;
+  }
+  .place-address::before{content:"📍"; font-size:11px; flex-shrink:0;}
+  .place-tags{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:8px;
+  }
+  .place-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    font-size:12px;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:20px;
+    line-height:1.5;
+  }
+  .place-tag.tag-travel{background:#e8f0fe; color:var(--accent-dark);}
+  .place-tag.tag-time{background:#eef0f3; color:#3c4149;}
+  .place-note{
+    font-size:12.5px;
+    color:#5b4b12;
+    background:#fff9e6;
+    border:1px solid #f2e2a8;
+    border-radius:8px;
+    padding:6px 10px;
+    margin-top:8px;
+    line-height:1.4;
+  }
+  .place-note::before{content:"📝 "; }
+  .place-actions-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px solid var(--border);
+    justify-content:flex-start;
+  }
+  .place-actions-row button{
+    font-size:12px;
+    padding:6px 10px;
+  }
+  .edit-form{margin-top:8px; display:none;}
+  .edit-form.open{display:block;}
+  .edit-form input, .edit-form textarea{
+    width:100%;
+    font-family:inherit;
+    font-size:13px;
+    padding:7px 8px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-bottom:6px;
+  }
+  .edit-form label{
+    font-size:11px;
+    color:var(--text-light);
+    font-weight:600;
+    display:block;
+    margin-bottom:2px;
+  }
+  .edit-form-actions{display:flex; gap:6px; justify-content:flex-end;}
+  .add-card{
+    border:1px dashed var(--border);
+    border-radius:var(--radius);
+    padding:10px 12px;
+    margin-top:6px;
+  }
+  .add-card > button.secondary{width:100%;}
+  .key-banner{
+    background:#fff4e5;
+    border:1px solid #f5c26b;
+    color:#7a4a00;
+    font-size:13px;
+    padding:12px 14px;
+    border-radius:10px;
+    margin:14px;
+    line-height:1.5;
+  }
+  .key-banner code{
+    background:#fff;
+    padding:1px 5px;
+    border-radius:4px;
+    border:1px solid #f5c26b;
+  }
+  #geocode-status{
+    font-size:12px;
+    color:var(--text-light);
+    padding:4px 0 10px;
+  }
+  @media (max-width:800px){
+    #app{flex-direction:column;}
+    #map{height:42vh; flex:none;}
+    #sidebar{width:auto; flex:1; border-left:none; border-top:1px solid var(--border);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="title">Vacances en Bretagne<small>Samedi 1er - Samedi 8 août 2026</small></div>
+  </div>
+  <div class="day-nav" id="day-nav"></div>
+</header>
+
+<div id="app">
+  <div id="map"></div>
+  <div id="sidebar">
+    <h2 class="day-title" id="day-title"></h2>
+    <p class="day-date" id="day-date"></p>
+    <div class="mode-row" id="mode-row"></div>
+    <div id="geocode-status"></div>
+    <div id="places-list"></div>
+    <div class="add-card">
+      <button class="secondary" id="btn-add-place">+ Ajouter un lieu</button>
+      <div class="edit-form" id="add-form">
+        <label>Nom du lieu</label>
+        <input type="text" id="add-name" placeholder="Ex : Port du Crouesty">
+        <label>Adresse (le plus précis possible)</label>
+        <input type="text" id="add-address" placeholder="Ex : Port du Crouesty, Arzon, France">
+        <label>Horaire (optionnel)</label>
+        <input type="text" id="add-time" placeholder="Ex : 12h30">
+        <label>Note (optionnel)</label>
+        <input type="text" id="add-note" placeholder="Ex : Réserver à l'avance">
+        <div class="edit-form-actions">
+          <button class="secondary" id="add-cancel">Annuler</button>
+          <button id="add-save">Ajouter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CLE API GOOGLE MAPS
+   Remplace la valeur ci-dessous par ta propre clé.
+   Guide : voir le message affiché dans la page si la clé
+   n'est pas configurée, ou demande à Claude de te guider.
+========================================================= */
+const GOOGLE_MAPS_API_KEY = "AIzaSyAwwC-7oclLJEaWIL4u6ENJyRAF7FtjxAQ";
+
+/* DATA_START */
+let tripData = {
+  home: { name: "🏠 Notre Airbnb", address: "63 Impasse Duguay Trouin, 56370 Sarzeau, France" },
+  days: [
+    {
+      date: "2026-08-01",
+      label: "Samedi 1 août",
+      title: "Sarzeau",
+      travelMode: "DRIVING",
+      places: [
+        { name: "🏠 Arrivée - notre Airbnb", address: "63 Impasse Duguay Trouin, 56370 Sarzeau, France", time: "", note: "Arrivée et installation" },
+        { name: "🚶 Sarzeau", address: "Sarzeau, France", time: "", note: "Découverte du centre de Sarzeau" },
+        { name: "🏰 Château de Suscinio", address: "Château de Suscinio, Sarzeau, France", time: "", note: "Selon l'heure d'arrivée" },
+        { name: "⛵ Port du Logeo", address: "Port du Logeo, Sarzeau, France", time: "", note: "Selon l'heure d'arrivée" },
+        { name: "🍽️ Dîner près du logement", address: "Sarzeau, France", time: "Soir", note: "Restaurant à choisir sur place" }
+      ]
+    },
+    {
+      date: "2026-08-02",
+      label: "Dimanche 2 août",
+      title: "Saint-Armel & Tascon",
+      travelMode: "WALKING",
+      places: [
+        { name: "☕ Le Moulin à Café", address: "Le Moulin à Café, Saint-Armel, France", time: "", note: "Pause - gochtial & kouign-amann" },
+        { name: "🚶 Tascon", address: "Tascon, Saint-Armel, France", time: "", note: "Balade selon les marées, découverte des marais" }
+      ]
+    },
+    {
+      date: "2026-08-03",
+      label: "Lundi 3 août",
+      title: "Arzon",
+      travelMode: "DRIVING",
+      places: [
+        { name: "🍽️ Port du Crouesty", address: "Port du Crouesty, Arzon, France", time: "", note: "" },
+        { name: "⛵ Port-Navalo", address: "Port-Navalo, Arzon, France", time: "", note: "" },
+        { name: "🏛️ Cairn du Petit Mont", address: "Cairn du Petit Mont, Arzon, France", time: "", note: "Petite balade sur le GR34" }
+      ]
+    },
+    {
+      date: "2026-08-04",
+      label: "Mardi 4 août",
+      title: "Penvins",
+      travelMode: "WALKING",
+      places: [
+        { name: "🏖️ Grande plage de Penvins", address: "Grande Plage de Penvins, Sarzeau, France", time: "", note: "Baignade, lecture" },
+        { name: "🍽️ Le Mur du Roy", address: "Le Mur du Roy, Penvins, Sarzeau, France", time: "Midi", note: "Déjeuner" },
+        { name: "⛪ Chapelle de Penvins", address: "Chapelle de Penvins, Sarzeau, France", time: "", note: "Balade" },
+        { name: "🌅 La Pointe", address: "La Pointe, Penvins, Sarzeau, France", time: "Soir", note: "Dîner au coucher du soleil" }
+      ]
+    },
+    {
+      date: "2026-08-05",
+      label: "Mercredi 5 août",
+      title: "Saint-Gildas-de-Rhuys",
+      travelMode: "WALKING",
+      places: [
+        { name: "🏘️ Village de Saint-Gildas-de-Rhuys", address: "Saint-Gildas-de-Rhuys, France", time: "", note: "Visite du village" },
+        { name: "⛪ Abbaye de Saint-Gildas-de-Rhuys", address: "Abbaye de Saint-Gildas-de-Rhuys, France", time: "", note: "Petite balade sur le GR34" },
+        { name: "🛒 Marché de Saint-Gildas-de-Rhuys", address: "Saint-Gildas-de-Rhuys, France", time: "", note: "Si ouvert" }
+      ]
+    },
+    {
+      date: "2026-08-06",
+      label: "Jeudi 6 août",
+      title: "Golfe du Morbihan",
+      travelMode: "WALKING",
+      places: [
+        { name: "🛶 Arbenn Kayak & Paddle", address: "Arbenn Kayak & Paddle, Saint-Armel, France", time: "2h30 à 3h", note: "Kayak biplace - réserver selon les marées" },
+        { name: "🚶 Après-midi détente", address: "Saint-Armel, France", time: "Après-midi", note: "Détente dans le Golfe du Morbihan" }
+      ]
+    },
+    {
+      date: "2026-08-07",
+      label: "Vendredi 7 août",
+      title: "Vannes",
+      travelMode: "WALKING",
+      places: [
+        { name: "🏛️ Centre historique / Remparts", address: "Remparts de Vannes, France", time: "", note: "" },
+        { name: "⛵ Port de Vannes", address: "Port de Vannes, France", time: "", note: "" },
+        { name: "🍽️ Déjeuner en terrasse", address: "Vannes, France", time: "Midi", note: "" },
+        { name: "💆 Spa - massage duo + balnéo", address: "Vannes, France", time: "15h30", note: "1h45 - réserver dès maintenant, adresse à préciser" },
+        { name: "🥂 Apéro", address: "Port de Vannes, France", time: "Soir", note: "" },
+        { name: "🍽️ Dîner sur le port", address: "Port de Vannes, France", time: "Soir", note: "" }
+      ]
+    },
+    {
+      date: "2026-08-08",
+      label: "Samedi 8 août",
+      title: "Retour",
+      travelMode: "DRIVING",
+      places: [
+        { name: "🧳 Notre Airbnb", address: "63 Impasse Duguay Trouin, 56370 Sarzeau, France", time: "", note: "Petit-déjeuner puis départ" }
+      ]
+    }
+  ]
+};
+/* DATA_END */
+
+// ---------- State ----------
+const stored = localStorage.getItem("voyageBretagneData");
+if (stored) {
+  try { tripData = JSON.parse(stored); } catch(e) { console.warn("localStorage data invalid, using embedded data"); }
+}
+let currentDay = 0;
+let map, geocoder, directionsService, directionsRenderer;
+let homeLoc = null;
+const markers = [];
+const geocodeCache = {}; // address -> {lat,lng}
+
+function saveLocal(){
+  localStorage.setItem("voyageBretagneData", JSON.stringify(tripData));
+}
+
+// ---------- Google Maps init ----------
+function initMap(){
+  map = new google.maps.Map(document.getElementById("map"), {
+    center: { lat: 47.5236, lng: -2.7550 },
+    zoom: 12,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: true
+  });
+  geocoder = new google.maps.Geocoder();
+  directionsService = new google.maps.DirectionsService();
+  directionsRenderer = new google.maps.DirectionsRenderer({ suppressMarkers: true, preserveViewport: false });
+  directionsRenderer.setMap(map);
+  renderDayNav();
+  selectDay(0);
+}
+
+function loadGoogleMaps(){
+  if (!GOOGLE_MAPS_API_KEY || GOOGLE_MAPS_API_KEY === "YOUR_API_KEY_HERE"){
+    showKeyBanner();
+    return;
+  }
+  const script = document.createElement("script");
+  script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(GOOGLE_MAPS_API_KEY) + "&callback=initMap";
+  script.async = true;
+  script.onerror = function(){
+    showKeyBanner("La clé API n'a pas fonctionné (vérifie qu'elle est valide et que les API Maps JavaScript, Directions et Geocoding sont bien activées).");
+  };
+  document.body.appendChild(script);
+}
+
+function showKeyBanner(customMsg){
+  const div = document.createElement("div");
+  div.className = "key-banner";
+  div.innerHTML = customMsg ? customMsg : (
+    "Il manque une clé API Google Maps pour afficher la carte.<br><br>" +
+    "Ouvre ce fichier avec un éditeur de texte, cherche la ligne :<br>" +
+    "<code>const GOOGLE_MAPS_API_KEY = \"YOUR_API_KEY_HERE\";</code><br>" +
+    "et remplace <code>YOUR_API_KEY_HERE</code> par ta clé.<br><br>" +
+    "(Demande à Claude \"guide-moi pour créer ma clé Google Maps\" si besoin.)"
+  );
+  document.getElementById("map").replaceWith(div);
+}
+
+// ---------- Day navigation ----------
+function renderDayNav(){
+  const nav = document.getElementById("day-nav");
+  nav.innerHTML = "";
+  tripData.days.forEach((day, i) => {
+    const pill = document.createElement("div");
+    pill.className = "day-pill" + (i === currentDay ? " active" : "");
+    pill.textContent = day.label.replace(/^\w+ /, "");
+    pill.onclick = () => selectDay(i);
+    nav.appendChild(pill);
+  });
+}
+
+function selectDay(i){
+  currentDay = i;
+  renderDayNav();
+  renderSidebar();
+  updateMapForDay();
+}
+
+// ---------- Sidebar ----------
+function renderSidebar(){
+  const day = tripData.days[currentDay];
+  document.getElementById("day-title").textContent = day.title;
+  document.getElementById("day-date").textContent = day.label;
+
+  const modeRow = document.getElementById("mode-row");
+  modeRow.innerHTML = "";
+  [["DRIVING","Voiture"],["WALKING","À pied"]].forEach(([mode,label]) => {
+    const b = document.createElement("button");
+    b.className = "mode-btn" + (day.travelMode === mode ? " active" : "");
+    b.textContent = label;
+    b.onclick = () => { day.travelMode = mode; saveLocal(); renderSidebar(); updateMapForDay(); };
+    modeRow.appendChild(b);
+  });
+
+  const list = document.getElementById("places-list");
+  list.innerHTML = "";
+  day.places.forEach((place, idx) => {
+    list.appendChild(renderPlaceCard(place, idx));
+  });
+
+  document.getElementById("add-form").classList.remove("open");
+}
+
+function renderPlaceCard(place, idx){
+  const day = tripData.days[currentDay];
+  const card = document.createElement("div");
+  card.className = "place-card";
+
+  const head = document.createElement("div");
+  head.className = "place-head";
+  const travelIcon = day.travelMode === "WALKING" ? "🚶" : "🚗";
+  const tags = [];
+  if (place._legDistance){
+    tags.push('<span class="place-tag tag-travel">' + travelIcon + ' ' + escapeHtml(place._legDuration) + ' · ' + escapeHtml(place._legDistance) + '</span>');
+  }
+  if (place.time){
+    tags.push('<span class="place-tag tag-time">🕒 ' + escapeHtml(place.time) + '</span>');
+  }
+  head.innerHTML =
+    '<div class="place-num">' + (idx+1) + '</div>' +
+    '<div class="place-info">' +
+      '<div class="place-name"></div>' +
+      '<div class="place-address"></div>' +
+      (tags.length ? '<div class="place-tags">' + tags.join("") + '</div>' : '') +
+      (place._legDistance ? '<div style="font-size:11px; color:var(--text-light); margin-top:3px;">depuis ' + escapeHtml(place._legFrom || "l'étape précédente") + '</div>' : '') +
+      (place.note ? '<div class="place-note"></div>' : '') +
+    '</div>';
+  head.querySelector(".place-name").textContent = place.name;
+  head.querySelector(".place-address").textContent = place.address;
+  if (place.note) head.querySelector(".place-note").textContent = place.note;
+  card.appendChild(head);
+
+  const actionsRow = document.createElement("div");
+  actionsRow.className = "place-actions-row";
+  actionsRow.appendChild(makeIconBtn("↑ Monter", () => movePlace(idx, -1)));
+  actionsRow.appendChild(makeIconBtn("↓ Descendre", () => movePlace(idx, 1)));
+  actionsRow.appendChild(makeIconBtn("✎ Modifier", () => toggleEdit(idx)));
+  actionsRow.appendChild(makeIconBtn("🗑 Supprimer", () => deletePlace(idx), true));
+  card.appendChild(actionsRow);
+
+  const form = document.createElement("div");
+  form.className = "edit-form";
+  form.id = "edit-form-" + idx;
+  form.innerHTML =
+    '<label>Nom</label><input type="text" class="ef-name" value="' + escapeAttr(place.name) + '">' +
+    '<label>Adresse</label><input type="text" class="ef-address" value="' + escapeAttr(place.address) + '">' +
+    '<label>Horaire</label><input type="text" class="ef-time" value="' + escapeAttr(place.time||"") + '">' +
+    '<label>Note</label><input type="text" class="ef-note" value="' + escapeAttr(place.note||"") + '">' +
+    '<div class="edit-form-actions">' +
+      '<button class="secondary ef-cancel">Annuler</button>' +
+      '<button class="ef-save">Enregistrer</button>' +
+    '</div>';
+  form.querySelector(".ef-cancel").onclick = () => toggleEdit(idx);
+  form.querySelector(".ef-save").onclick = () => {
+    place.name = form.querySelector(".ef-name").value.trim() || place.name;
+    place.address = form.querySelector(".ef-address").value.trim() || place.address;
+    place.time = form.querySelector(".ef-time").value.trim();
+    place.note = form.querySelector(".ef-note").value.trim();
+    delete place._lat; delete place._lng; // force re-geocode if address changed
+    saveLocal();
+    renderSidebar();
+    updateMapForDay();
+  };
+  card.appendChild(form);
+
+  return card;
+}
+
+function makeIconBtn(label, onClick, danger){
+  const b = document.createElement("button");
+  b.className = "icon-btn" + (danger ? " danger-btn" : "");
+  b.textContent = label;
+  b.onclick = onClick;
+  return b;
+}
+
+function toggleEdit(idx){
+  const form = document.getElementById("edit-form-" + idx);
+  if (form) form.classList.toggle("open");
+}
+
+function movePlace(idx, dir){
+  const places = tripData.days[currentDay].places;
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= places.length) return;
+  [places[idx], places[newIdx]] = [places[newIdx], places[idx]];
+  saveLocal();
+  renderSidebar();
+  updateMapForDay();
+}
+
+function deletePlace(idx){
+  const places = tripData.days[currentDay].places;
+  if (!confirm('Supprimer "' + places[idx].name + '" ?')) return;
+  places.splice(idx, 1);
+  saveLocal();
+  renderSidebar();
+  updateMapForDay();
+}
+
+// ---------- Add place form ----------
+document.getElementById("btn-add-place").onclick = () => {
+  document.getElementById("add-form").classList.add("open");
+};
+document.getElementById("add-cancel").onclick = () => {
+  document.getElementById("add-form").classList.remove("open");
+};
+document.getElementById("add-save").onclick = () => {
+  const name = document.getElementById("add-name").value.trim();
+  const address = document.getElementById("add-address").value.trim();
+  const time = document.getElementById("add-time").value.trim();
+  const note = document.getElementById("add-note").value.trim();
+  if (!name || !address){ alert("Merci de remplir au moins le nom et l'adresse."); return; }
+  tripData.days[currentDay].places.push({ name, address, time, note });
+  ["add-name","add-address","add-time","add-note"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("add-form").classList.remove("open");
+  saveLocal();
+  renderSidebar();
+  updateMapForDay();
+};
+
+// ---------- Map rendering ----------
+function geocodeAddress(address){
+  return new Promise((resolve) => {
+    if (geocodeCache[address]) { resolve(geocodeCache[address]); return; }
+    geocoder.geocode({ address: address }, (results, status) => {
+      if (status === "OK" && results[0]){
+        const loc = { lat: results[0].geometry.location.lat(), lng: results[0].geometry.location.lng() };
+        geocodeCache[address] = loc;
+        resolve(loc);
+      } else {
+        resolve(null);
+      }
+    });
+  });
+}
+
+function isSameLocation(a, b){
+  return Math.abs(a.lat - b.lat) < 0.0006 && Math.abs(a.lng - b.lng) < 0.0006;
+}
+
+async function updateMapForDay(){
+  const statusEl = document.getElementById("geocode-status");
+  markers.forEach(m => m.setMap(null));
+  markers.length = 0;
+  directionsRenderer.setDirections({ routes: [] });
+
+  const day = tripData.days[currentDay];
+  day.places.forEach(p => { delete p._legDistance; delete p._legDuration; delete p._legFrom; });
+
+  if (!day.places.length){
+    statusEl.textContent = "Aucun lieu pour ce jour.";
+    return;
+  }
+  statusEl.textContent = "Localisation des lieux...";
+
+  if (!homeLoc){
+    homeLoc = await geocodeAddress(tripData.home.address);
+  }
+
+  const coords = [];
+  for (const place of day.places){
+    let loc = (place._lat && place._lng) ? { lat: place._lat, lng: place._lng } : await geocodeAddress(place.address);
+    if (loc){ place._lat = loc.lat; place._lng = loc.lng; }
+    coords.push(loc);
+  }
+
+  const bounds = new google.maps.LatLngBounds();
+
+  if (homeLoc){
+    const homeMarker = new google.maps.Marker({
+      position: homeLoc,
+      map: map,
+      title: tripData.home.name,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 14, fillColor: "#34a853", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
+      label: { text: "🏠", fontSize: "13px" },
+      zIndex: 999
+    });
+    markers.push(homeMarker);
+    bounds.extend(homeLoc);
+  }
+
+  const validIdx = [];
+  const validCoords = [];
+  coords.forEach((loc, idx) => {
+    if (!loc) return;
+    validIdx.push(idx);
+    validCoords.push(loc);
+    const marker = new google.maps.Marker({
+      position: loc,
+      map: map,
+      label: { text: String(idx+1), color: "#fff", fontSize: "12px", fontWeight: "700" },
+      title: day.places[idx].name
+    });
+    marker.addListener("click", () => toggleEdit(idx));
+    markers.push(marker);
+    bounds.extend(loc);
+  });
+
+  const missingCount = coords.length - validCoords.length;
+  statusEl.textContent = missingCount > 0
+    ? (missingCount + " lieu(x) n'ont pas pu être localisés - vérifie l'adresse.")
+    : "";
+
+  if (!homeLoc || validCoords.length === 0){
+    if (validCoords.length === 1){ map.setCenter(validCoords[0]); map.setZoom(14); }
+    else if (validCoords.length > 1) map.fitBounds(bounds);
+    renderSidebar();
+    return;
+  }
+
+  // Cas particulier : une seule étape, identique à l'Airbnb (ex : jour du retour)
+  if (validCoords.length === 1 && isSameLocation(homeLoc, validCoords[0])){
+    day.places[validIdx[0]]._legDistance = "0 km";
+    day.places[validIdx[0]]._legDuration = "0 min";
+    day.places[validIdx[0]]._legFrom = tripData.home.name;
+    map.setCenter(homeLoc);
+    map.setZoom(14);
+    saveLocal();
+    renderSidebar();
+    return;
+  }
+
+  statusEl.textContent = "Calcul de l'itinéraire...";
+  const origin = homeLoc;
+  const destination = validCoords[validCoords.length - 1];
+  const waypoints = validCoords.slice(0, -1).map(loc => ({ location: loc, stopover: true }));
+
+  directionsService.route({
+    origin, destination, waypoints,
+    travelMode: google.maps.TravelMode[day.travelMode] || google.maps.TravelMode.DRIVING
+  }, (result, status) => {
+    if (status === "OK"){
+      directionsRenderer.setDirections(result);
+      const legs = result.routes[0].legs;
+      legs.forEach((leg, k) => {
+        const place = day.places[validIdx[k]];
+        place._legDistance = leg.distance ? leg.distance.text : "";
+        place._legDuration = leg.duration ? leg.duration.text : "";
+        place._legFrom = (k === 0) ? tripData.home.name : day.places[validIdx[k-1]].name;
+      });
+      statusEl.textContent = missingCount > 0
+        ? (missingCount + " lieu(x) n'ont pas pu être localisés - vérifie l'adresse.")
+        : "";
+      saveLocal();
+      renderSidebar();
+    } else {
+      // secours : ligne droite entre les points, sans distance/temps précis
+      new google.maps.Polyline({
+        path: [homeLoc, ...validCoords], geodesic: true, strokeColor: "#1a73e8", strokeOpacity: 0.8, strokeWeight: 4, map: map
+      });
+      map.fitBounds(bounds);
+      statusEl.textContent = "Itinéraire précis indisponible pour ce jour (distances non affichées).";
+    }
+  });
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+// ---------- Boot ----------
+loadGoogleMaps();
+</script>
+
+</body>
+</html>
