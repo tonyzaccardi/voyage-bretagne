@@ -325,6 +325,8 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore-compat.js"></script>
 <script>
 /* =========================================================
    CLE API GOOGLE MAPS
@@ -333,6 +335,23 @@
    n'est pas configurée, ou demande à Claude de te guider.
 ========================================================= */
 const GOOGLE_MAPS_API_KEY = "AIzaSyAwwC-7oclLJEaWIL4u6ENJyRAF7FtjxAQ";
+
+/* =========================================================
+   CONFIGURATION FIREBASE (synchronisation entre appareils)
+   Colle ici la config de ton projet Firebase :
+   Firebase Console > icône ⚙️ > Paramètres du projet >
+   section "Vos applications" > config de l'application Web.
+   Tant que ce n'est pas rempli, l'app fonctionne normalement
+   mais chaque appareil garde ses modifications séparément.
+========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA_TFFnYv6i3anF5r27F8IKLuh9Zx9SMwE",
+  authDomain: "voyage-bretagne-45dda.firebaseapp.com",
+  projectId: "voyage-bretagne-45dda",
+  storageBucket: "voyage-bretagne-45dda.firebasestorage.app",
+  messagingSenderId: "988816558805",
+  appId: "1:988816558805:web:f2375dede4c06fa59d305c"
+};
 
 /* DATA_START */
 let tripData = {
@@ -443,8 +462,55 @@ let homeLoc = null;
 const markers = [];
 const geocodeCache = {}; // address -> {lat,lng}
 
+let db = null;
+let firestoreDocRef = null;
+let firebaseReady = false;
+
 function saveLocal(){
   localStorage.setItem("voyageBretagneData", JSON.stringify(tripData));
+  if (firebaseReady && firestoreDocRef){
+    firestoreDocRef.set(tripData).catch(err => console.warn("Échec de synchronisation Firestore", err));
+  }
+}
+
+// ---------- Firebase (synchronisation multi-appareils) ----------
+function initFirebase(){
+  if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_FIREBASE_API_KEY"){
+    console.warn("Firebase non configuré : chaque appareil garde ses propres modifications (pas de synchronisation).");
+    return;
+  }
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    firestoreDocRef = db.collection("trips").doc("voyage-bretagne");
+    firebaseReady = true;
+
+    firestoreDocRef.get().then(snap => {
+      if (snap.exists){
+        tripData = snap.data();
+        saveLocal();
+      } else {
+        firestoreDocRef.set(tripData);
+      }
+    }).catch(err => {
+      console.warn("Firestore inaccessible au chargement, utilisation des données locales.", err);
+    });
+
+    firestoreDocRef.onSnapshot(snap => {
+      if (!snap.exists) return;
+      if (snap.metadata.hasPendingWrites) return; // c'est notre propre écriture, pas un changement distant
+      tripData = snap.data();
+      localStorage.setItem("voyageBretagneData", JSON.stringify(tripData));
+      if (currentDay >= tripData.days.length) currentDay = 0;
+      if (map){
+        renderDayNav();
+        renderSidebar();
+        updateMapForDay();
+      }
+    });
+  } catch(e){
+    console.warn("Erreur d'initialisation Firebase", e);
+  }
 }
 
 // ---------- Google Maps init ----------
@@ -828,6 +894,7 @@ function escapeHtml(str){
 function escapeAttr(str){ return escapeHtml(str); }
 
 // ---------- Boot ----------
+initFirebase();
 loadGoogleMaps();
 </script>
 
